@@ -396,6 +396,89 @@ footer {
 .tip.show {
   opacity: 1;
 }
+#gestureHint {
+  position: absolute;
+  left: 50%;
+  top: 63%;
+  transform: translate(-50%, -50%);
+  width: min(368px, calc(100% - 2 * var(--pad)));
+  display: grid;
+  grid-template-columns: 1.23fr 1fr 0.92fr;
+  align-items: center;
+  padding: 14px 4px;
+  background: rgba(255, 254, 251, 0.88);
+  border: 1px solid #ffffffb3;
+  border-radius: 18px;
+  box-shadow: 0 5px 24px #241f1514, 0 1px 3px #241f150a;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 0.28s, visibility 0.28s;
+}
+#gestureHint.dismissed {
+  visibility: hidden;
+  opacity: 0;
+}
+#gestureHint > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #514f4a;
+  font-size: clamp(12px, 3.2vw, 13px);
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+#gestureHint > div + div {
+  border-left: 1px solid #19191520;
+}
+#gestureHint strong {
+  font-size: 1.06em;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+#gestureHint .icon {
+  width: 27px;
+  height: 27px;
+  margin-bottom: 6px;
+  color: var(--ink);
+  stroke-width: 1.8;
+}
+.gesture-mark {
+  stroke: var(--blue);
+}
+@media (orientation: portrait) and (max-height: 740px) {
+  #gestureHint {
+    top: 61%;
+    padding-block: 9px;
+  }
+  #gestureHint .icon {
+    width: 23px;
+    height: 23px;
+    margin-bottom: 3px;
+  }
+}
+@media (orientation: landscape) {
+  #gestureHint {
+    width: min(470px, 94%);
+    top: auto;
+    bottom: 18%;
+    transform: translateX(-50%);
+    padding-block: 8px;
+    border-radius: 14px;
+  }
+  #gestureHint > div {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    column-gap: 9px;
+    font-size: 12px;
+  }
+  #gestureHint .icon {
+    grid-row: span 2;
+    margin: 0;
+  }
+}
 #catalog {
   position: absolute;
   inset: 0;

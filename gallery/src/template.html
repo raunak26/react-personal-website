@@ -24,9 +24,10 @@
 <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
 <symbol id="listIcon" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></symbol>
 <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2Zm0 20V12m9-5-9 5-9-5"/></symbol>
+<path id="finger" d="M12 19v-8.5a2 2 0 0 1 4 0V17v-1.5a2 2 0 0 1 4 0V18v-1a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v3c0 3-1.2 5.7-3.4 8H14l-8-9.2c-1.7-2 .6-4.4 2.6-3.4L12 20"/>
 </svg>
 <main id="museum">
-  <canvas id="room" aria-label="3D gallery. Drag to look around. Scroll or swipe with two fingers to walk. Press Escape to recenter or use the arrow keys to visit each exhibit. Select a work to see details."></canvas>
+  <canvas id="room" aria-label="3D gallery. Drag to look around. Scroll or swipe with two fingers to walk. Hold an artwork for its name. Tap for details. Press Escape to recenter or use the arrow keys to visit each exhibit."></canvas>
   <div id="fallback" hidden></div>
   <div id="atmosphere"></div>
   <header>
@@ -52,6 +53,29 @@
   <div class="tip" id="tip" aria-hidden="true">
     <span></span><svg class="icon"><use href="#external"/></svg>
   </div>
+  <aside id="gestureHint" aria-label="Gallery gestures" hidden>
+    <div>
+      <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="gesture-mark" d="M5 3v11M2 6l3-3 3 3M2 11l3 3 3-3"/>
+        <path d="M12 19V8a2 2 0 0 1 4 0v8V5a2 2 0 0 1 4 0v13-2a2 2 0 0 1 4 0v3a2 2 0 0 1 4 0v3c0 3-1.2 5.7-3.4 8H14l-8-9.2c-1.7-2 .6-4.4 2.6-3.4L12 20"/>
+      </svg>
+      <strong>Two-finger swipe</strong> to walk
+    </div>
+    <div>
+      <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="gesture-mark" d="M9.3 14.1a6.5 6.5 0 1 1 10.8-2.6"/>
+        <use href="#finger"/>
+      </svg>
+      <strong>Hold</strong> for the name
+    </div>
+    <div>
+      <svg class="icon" viewBox="0 0 32 32" aria-hidden="true">
+        <path class="gesture-mark" d="M14 2v2.5M8 4.5l1.7 1.7M20 4.5l-1.7 1.7M5 10h2.5M20.5 10H23"/>
+        <use href="#finger"/>
+      </svg>
+      <strong>Tap</strong> for details
+    </div>
+  </aside>
   <footer>
     <button class="caption" id="caption" aria-label="Open exhibit details">
       <span class="counter"><span id="serial">01</span><span class="slash">/</span><span class="total">05</span></span>

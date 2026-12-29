@@ -237,6 +237,37 @@ function resetPointer() {
   mouse = null
   hideTip()
 }
+function showGestureHint() {
+  if (
+    !room ||
+    !matchMedia('(pointer: coarse), (max-width: 540px), (max-width: 940px) and (max-height: 500px)')
+      .matches
+  )
+    return
+  if (document.hidden) {
+    document.addEventListener('visibilitychange', showGestureHint, { once: true })
+    return
+  }
+  const key = 'gallery.gestures'
+  try {
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, 'seen')
+  } catch {
+    // Storage can be blocked. The hint will still show just once on this page.
+  }
+  const hint = $('#gestureHint')
+  hint.hidden = false
+  const events = ['pointerdown', 'keydown', 'wheel', 'hashchange']
+  const timer = setTimeout(dismissHint, 8000)
+  function dismissHint() {
+    clearTimeout(timer)
+    hint.classList.add('dismissed')
+    for (const event of events) window.removeEventListener(event, dismissHint, true)
+  }
+  for (const event of events) {
+    window.addEventListener(event, dismissHint, { capture: true, passive: true })
+  }
+}
 function moveBy(delta) {
   if (!delta) return
   if (!drag) hideTip()
@@ -737,3 +768,4 @@ try {
 }
 installRoom(active)
 if (!room) flat()
+else requestAnimationFrame(showGestureHint)
