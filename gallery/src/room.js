@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { paneSize, paneStep } from './studies.js'
 import { clamp, mix, smooth } from './walk.js'
 import { tour, adjacent, heading, spring, halfWidth, spacing } from './route.js'
 import { casing, doorway, wayfinding, axis } from './door.js'
@@ -38,6 +40,16 @@ export function detailPose(eye, yaw, pitch, destination, target, t) {
 
 export const NEXT_DOOR = 9
 export const PREV_DOOR = 10
+
+// The robot's target includes the tips of the antenna and lower claw.
+// A stationary volume keeps the gaps between moving parts selectable.
+export function sculptureTarget(community) {
+  const geometry = new T.SphereGeometry(community ? 1.69 : 1.47, 24, 24)
+  const hit = new T.Mesh(geometry, new T.MeshBasicMaterial())
+  hit.position.y = community ? 2.08 : 1.8
+  hit.visible = false
+  return hit
+}
 
 // Use viewport CSS pixels for both the tap and the canvas, independently
 // of the WebGL drawing buffer and the phone's pixel density.
@@ -191,15 +203,8 @@ function makeRoom(canvas, { images, slug, works }, gl, reflection, res) {
     [plinth, 0],
     [foot, 0]
   ])
-  const hit = mesh(
-    scene,
-    new T.SphereGeometry(community ? 1.63 : 1.47, 24, 24),
-    new T.MeshBasicMaterial(),
-    0,
-    1.8,
-    0
-  )
-  hit.visible = false
+  const hit = sculptureTarget(community)
+  scene.add(hit)
   const targets = [hit]
   hits.set(hit, 0)
   scene.add(obj)
@@ -226,6 +231,25 @@ function makeRoom(canvas, { images, slug, works }, gl, reflection, res) {
     )
     targets.push(panel)
     hits.set(panel, i)
+    if (!community && i === 1) {
+      const span = width - 0.064
+      const side = span * paneSize
+      const glass = material(shader.glass, { painting: panel.material.uniforms.painting.value })
+      // Sample the same print across four bevelled blocks, leaving the
+      // shadows on the backing so the edges shift as the viewer passes.
+      for (const dx of [-0.5, 0.5]) {
+        for (const dy of [-0.5, 0.5]) {
+          const x = dx * paneStep
+          const y = dy * paneStep
+          const block = new RoundedBoxGeometry(side, side, 0.094, 3, 0.022)
+          const { position, uv } = block.attributes
+          for (let j = 0; j < position.count; j++) {
+            uv.setXY(j, 0.5 + x + position.getX(j) / span, 0.5 + y + position.getY(j) / span)
+          }
+          hits.set(mesh(group, block, glass, x * span, y * span, 0.163), i)
+        }
+      }
+    }
     const plaqueZ = radius - 0.128 - Math.sqrt((radius - 0.018) ** 2 - (labelX + 0.231) ** 2)
     mesh(group, new T.BoxGeometry(0.462, 0.306, 0.021), stone, labelX, -0.81, plaqueZ + 0.011)
     hits.set(

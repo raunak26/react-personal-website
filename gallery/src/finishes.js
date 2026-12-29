@@ -241,6 +241,14 @@ vec3 color=texture2D(painting,V).rgb;
 color*=1.02+.033*(V.y-.5)-.038*sq(V.x-.5);
 color-=.16*exp(-min(min(V.x,1.-V.x),min(V.y,1.-V.y))*375.);
 outputColor(color+.42*fine(V*2.8));`
+export const glass = `
+vec3 n=normalize(N),eye=normalize(cameraPosition-P);
+vec3 r=reflect(-eye,n);
+vec3 c=texture2D(painting,V).rgb;
+float edge=pow(max(0.,1.-abs(dot(n,eye))),3.);
+float glint=smoothstep(.67,.82,r.y)+.38*span(.01,.14,abs(r.x+.55));
+float gloss=.065*span(.04,.39,abs(r.y-.24));
+outputColor(c*(1.-.28*edge)+(.08+.92*edge)*glint+gloss*vec3(.82,.94,1.));`
 export const solid = `
 vec3 n=normalize(N);
 float c=.87+.14*dot(n,normalize(vec3(-.35,1.,.21)))+.06*abs(n.z);

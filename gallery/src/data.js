@@ -4,14 +4,14 @@ const career = [
     role: 'Applied Evals',
     dates: 'Nov 2025 — Present',
     label: 'Calibration',
-    type: 'Digital sculpture',
+    type: 'Polished chrome · Digital sculpture',
     place: 'San Francisco, CA',
     job: 'Member of Technical Staff',
     description:
       'How do you tell if a new model is actually more useful? I design evaluations that turn questions about model behavior into tests we can repeat and learn from.',
     note:
-      'The ribs of this sculpture follow one continuous curve. Shift your viewpoint and a different pattern comes into focus, much like looking at a model through different evaluations.',
-    color: '#193cdb',
+      'As the chrome ribbon turns, six petals briefly line up into a blossom. Each angle reveals a different crossing, just as each evaluation reveals a different side of a model.',
+    color: '#48546a',
     link: 'https://openai.com/',
     linkLabel: 'OpenAI'
   },
@@ -20,14 +20,14 @@ const career = [
     role: 'M365 Copilot · AI Evaluation',
     dates: 'From Dec 2023',
     label: 'Signal / Noise',
-    type: 'Generative print',
+    type: 'Glass relief · Digital study',
     place: 'Mountain View, CA',
     job: 'Software Engineer',
     description:
       'I built a system that compared model behavior across versions of Microsoft 365 Copilot. It flagged regressions as they happened and reduced the time engineers spent investigating them by 60%.',
     note:
-      'Two families of lines begin together. Where they drift apart, a change that might be invisible in a single line becomes easy to spot.',
-    color: '#333333',
+      'Two sets of lines cross four panes of colored glass. Where the lines pull apart, you can spot a change in the signal. That’s the idea behind comparing two versions of Copilot.',
+    color: '#0078d4',
     link: 'https://www.microsoft.com/microsoft-365/copilot',
     linkLabel: 'Microsoft 365 Copilot'
   },
@@ -42,8 +42,8 @@ const career = [
     description:
       'I worked on the systems that let Copilot carry context from one turn of a conversation to the next. I also built a scheduler that scaled real-time model calls from 1,000 to 15,000 concurrent sessions.',
     note:
-      'Each green branch inherits the direction of its parent. Together the branches trace the many ways a conversation can unfold.',
-    color: '#0a7860',
+      'A bundle of fine threads connects two branching networks. The threads carry the shape of the first turn into the next, like context in a conversation.',
+    color: '#008d91',
     link: 'https://www.microsoft.com/en-us/research/project/semantic-machines/',
     linkLabel: 'Semantic Machines'
   },
@@ -52,14 +52,14 @@ const career = [
     role: 'Core Infrastructure & Growth',
     dates: 'Jun — Dec 2021',
     label: 'Sequence',
-    type: 'Generative print',
+    type: 'Digital film study',
     place: 'San Francisco, CA',
     job: 'Software Engineer',
     description:
       'I built tools that made it easier for teams to publish a new class. Automating the launch process cut the time in half and let nontechnical teams manage releases themselves.',
     note:
-      'A sequence of luminous strips echoes the frames of a film. Each one marks a step between the first recording and a class going live.',
-    color: '#a0451d',
+      'Follow the red filmstrip from left to right and watch the sun rise over the mountains. The folds bring fourteen frames together in a single M.',
+    color: '#b51025',
     link: 'https://www.masterclass.com/',
     linkLabel: 'MasterClass'
   },
@@ -67,15 +67,15 @@ const career = [
     title: 'UC Davis',
     role: 'Technology & Community',
     dates: '2020 — 2022',
-    label: 'Assembly',
-    type: 'Geometric print',
+    label: 'Davis in Gold',
+    type: 'Digital screen print',
     place: 'Davis, CA',
     job: 'Student leadership & volunteering',
     description:
       'At #include, I led a team of more than 60 students building websites for nonprofits. I also taught Python workshops with Women in Data and led web development for SacHacks.',
     note:
-      'A circle, an arc and a straight edge repeat across the print. Each shape is simple on its own. Their arrangement is what makes the composition work.',
-    color: '#db3e1c',
+      'Rows of gold lead back to the campus water tower. In the companion print the fields turn blue and California poppies come into bloom.',
+    color: '#124973',
     link: 'https://sachacks-2021.devpost.com/',
     linkLabel: 'SacHacks'
   }
@@ -94,7 +94,7 @@ function volunteer(title, role, job, dates, place, label, color, description, no
     note,
     link,
     linkLabel,
-    type: title === 'TEALS' ? 'Kinetic mobile' : 'Color study'
+    type: title === 'TEALS' ? 'Kinetic sculpture' : 'Generative print'
   }
 }
 const community = [
@@ -104,10 +104,10 @@ const community = [
     'Microsoft TEALS volunteer',
     'From Jul 2024',
     'Irvington High School · Fremont, CA',
-    'In Balance',
-    '#c4381d',
+    'Hello, World',
+    '#008987',
     'I taught AP Computer Science concepts to a class of more than 40 students at Irvington High School. I also mentored students as they broke their own coding projects into problems they could solve.',
-    'Each arm carries a different shape. A turn at the top changes how all the pieces below it line up.',
+    'A little robot waves hello, wearing its first line of code. Look closely at the blocks, pins and joints and you can see how a big project breaks down into parts a student could build.',
     'https://www.microsoft.com/en-us/teals',
     'Microsoft TEALS'
   ),
@@ -117,10 +117,10 @@ const community = [
     'Director of Technology · Front End',
     'Mar 2021 — Jun 2022',
     'UC Davis · Davis, CA',
-    'Common Ground',
+    'Building Together',
     '#0e7060',
     'I led more than 60 students building websites for nonprofits. We changed how we planned and delivered projects so teams could publish updates twice as often.',
-    'Each arch rests on the one beside it. The open spaces are as important to the composition as the printed shapes.',
+    'Layers of color build a pair of HTML brackets. The companion print takes apart the hash in #include, showing how four simple beams become one structure.',
     'https://includedavis.com/',
     '#include at Davis'
   ),
@@ -130,10 +130,10 @@ const community = [
     'Technical Workshops Lead',
     'Jan 2021 — Jun 2022',
     'UC Davis · Davis, CA',
-    'A Growing Circle',
+    'Data Points',
     '#b84730',
     'I ran a series of Python and Jupyter workshops. During that time, club membership grew by 85%. I also built a machine learning project using a public dataset.',
-    'Small shapes gather in expanding rings. The outermost ring leaves space for the next person.',
+    'A face emerges from a field of connected points. In the companion print, two clusters of 100 and 185 dots show the 85% growth in club membership on a relative scale.',
     'https://www.womenindata.org/',
     'Women in Data'
   ),
@@ -143,10 +143,10 @@ const community = [
     'Lead Web Developer',
     'Nov 2020 — Dec 2021',
     'Davis, CA',
-    'Relay',
+    'River Circuit',
     '#2545a8',
     'I redesigned the hackathon website, added analytics and helped move the codebase to newer frameworks. Participation increased by 45%.',
-    'A single ribbon passes between panels, changing direction at every seam. The path continues across the edge of the frame.',
+    'The gold of Sacramento’s Tower Bridge breaks into pixels on the river. Across the next canvas, circuit traces lead to the Capitol.',
     'https://sachacks-2021.devpost.com/',
     'SacHacks III'
   ),
@@ -156,10 +156,10 @@ const community = [
     'Web development · SacHacks',
     'Apr 2021',
     'Davis, CA',
-    'Open Invitation',
+    'Mechanical Lace',
     '#ad421c',
     'As part of SacHacks, I developed the website for Lovelace, a hackathon created to bring more women and people from underrepresented communities into the event.',
-    'Overlapping cut-paper forms surround an open center. Turn toward the companion print to see the pieces in another arrangement.',
+    'Repeated turns of a curve weave a pattern of lace. The punched bands along the edges nod to Ada Lovelace and the programs she imagined for the Analytical Engine.',
     'https://lovelace-hacks.devpost.com/',
     'Lovelace Hacks'
   )

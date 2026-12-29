@@ -28,8 +28,8 @@ Vercel runs the tests and builds the static homepage into `gallery/dist`. Only t
 - `src/room.js` keeps both scenes ready and renders the connected rooms into a shared view and floor reflection.
 - `src/door.js` builds the arch, signs and floor. `src/route.js` aligns both cameras at the threshold and sets the pace for guided walks.
 - `src/finishes.js` defines the room lighting, surfaces and reflections.
-- `src/sculpture.js` and `src/objects.js` create the rotating trefoil and hanging mobile.
-- `src/art.js` and `src/prints.js` draw the framed works and wall labels.
+- `src/sculpture.js` and `src/objects.js` create the rotating chrome blossom and suspended robot.
+- `src/art.js` assigns each exhibit its main artwork and companion and draws the labels. The compositions live in `src/studies.js`, `src/prints.js`, `src/landmarks.js` and `src/networks.js`, with shared drawing functions in `src/paper.js`.
 - `src/walk.js` and `src/look.js` define movement, viewing angles and gestures.
 - `src/template.html` and `src/style.css` define the responsive interface.
 - `views/` contains the two room previews. The build embeds the avatar once for both the browser icon and the header.

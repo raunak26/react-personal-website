@@ -18,84 +18,24 @@ export class SculptureTurn {
   }
 }
 
-// Parametric trefoil with a slowly twisting cross section. Occlusion is
-// computed once against other sections of the curve, in object space.
-export function sculpture() {
-  const { sin, cos, PI, max, min, pow } = Math
-  const tau = PI * 2
-  const axis = new T.Vector3(0, 0, 1)
-  function point(a) {
-    return new T.Vector3(
-      0.405 * (sin(a) + 2 * sin(2 * a)),
-      0.405 * (cos(a) - 2 * cos(2 * a)),
-      -0.48 * sin(3 * a)
-    ).applyAxisAngle(axis, 0.39)
-  }
-  const ribs = 196,
-    profile = [
-      [-0.5, 0.875, 0.32],
-      [-0.43, 0.9, 0.59],
-      [-0.32, 0.988, 0.88],
-      [-0.22, 1, 1],
-      [0.21, 1, 1],
-      [0.32, 0.988, 0.91],
-      [0.43, 0.9, 0.63]
-    ]
-  const steps = ribs * profile.length,
-    W = 48
-  const samples = Array.from({ length: 72 }, (_, i) => point((i * tau) / 72))
-  const verts = [],
-    idx = [],
-    shade = []
-  const d = new T.Vector3()
-  for (let i = 0; i <= steps; i++) {
-    const [da, scale, ao] = profile[i % profile.length]
-    const a = ((Math.floor(i / profile.length) + da) * tau) / ribs,
-      center = point(a)
-    const z = point(a + 0.0001)
-      .sub(point(a - 0.0001))
-      .normalize()
-    const x = new T.Vector3().crossVectors(axis, z).normalize()
-    x.applyAxisAngle(z, 0.68 * sin(3 * a + 0.5) + 0.47)
-    const y = new T.Vector3().crossVectors(z, x)
-    const width = 0.39 + 0.026 * sin(3 * a + 1.78),
-      height = 0.29 + 0.026 * cos(3 * a)
-    for (let j = 0; j < W; j++) {
-      const v = (j / W) * tau
-      const p = center
-        .clone()
-        .addScaledVector(x, scale * cos(v) * width)
-        .addScaledVector(y, scale * sin(v) * height)
-      verts.push(...p.toArray())
-      const n = p
-        .clone()
-        .sub(center)
-        .normalize()
-      let ambient = 0
-      for (const q of samples) {
-        d.copy(q).sub(p)
-        const dist = d.length()
-        ambient += max(0, n.dot(d) / dist) * max(1 - dist / 1.12, 0) ** 2
-      }
-      shade.push(ao * max(0.18, 1 - ambient * 0.39))
-      if (i < steps) {
-        const l = i * W + j,
-          r = i * W + ((j + 1) % W)
-        idx.push(l, r, l + W, r, r + W, l + W)
-      }
-    }
-  }
-  const g = new T.BufferGeometry()
-  g.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
-  g.setAttribute('shade', new T.Float32BufferAttribute(shade, 1))
-  g.setIndex(idx)
-  g.computeBoundingBox()
-  const bbox = g.boundingBox,
-    s = 2.41 / (bbox.max.y - bbox.min.y)
-  g.translate(-(bbox.min.x + bbox.max.x) * 0.5, -bbox.min.y, 0)
-  g.scale(s, s, s)
-  g.computeVertexNormals()
-  const mat = new T.ShaderMaterial({
+// Sweep a single polished band around six lobes. The depth oscillation
+// separates each overpass from its return through the heart of the bloom.
+const { PI, sin, cos } = Math
+const tau = 2 * PI
+export function bloomPoint(t) {
+  const petal = 6 * t
+  const angle = t + PI / 2 + 0.27 * (cos(petal) - 1)
+  const radius = 0.655 + 0.305 * cos(petal)
+  const sweep = -0.47 * sin(petal)
+  return new T.Vector3(
+    radius * cos(angle) - sweep * sin(angle),
+    radius * sin(angle) + sweep * cos(angle),
+    0.4 * sin(petal) - 0.08 * sin(2 * petal) + 0.075 * cos(3 * t)
+  )
+}
+
+function chrome() {
+  return new T.ShaderMaterial({
     vertexShader: `
       varying vec3 N, P;
       varying float occ;
@@ -109,35 +49,100 @@ export function sculpture() {
     fragmentShader: `
       varying vec3 N,P;
       varying float occ;
+      // Reflections of the skylight, track, warm floor and vertical light panels.
+      float band(float x,float width,float blur) {
+        return 1.-smoothstep(width,width+blur,abs(x));
+      }
+      vec3 studio(vec3 r) {
+        vec3 c=mix(vec3(.83,.79,.73),vec3(.045,.051,.064),smoothstep(-.82,-.06,r.y));
+        c+=vec3(.42,.44,.48)*band(r.y+.48,.085,.16);
+        c+=vec3(.22,.26,.32)*smoothstep(.01,.34,r.y);
+        vec2 ceiling=P.xz+r.xz*max(0.,6.-P.y)/max(.01,r.y);
+        float dist=r.y>0.?length(ceiling):100.;
+        c=mix(c,vec3(.68,.74,.82),1.-smoothstep(5.8,10.,dist));
+        c*=1.-.65*band(dist-6.6,.09,.34);
+        c=mix(c,vec3(1.05,1.07,1.09),1.-smoothstep(5.1,5.9,dist));
+        float side=dot(r.xz,vec2(.83,.558));
+        c+=vec3(.91,.92,.96)*band(side+.13,.13,.07)*band(r.y-.24,.34,.12);
+        c+=vec3(.57,.62,.73)*band(side-.75,.055,.14)*band(r.y-.11,.19,.28);
+        c+=vec3(.32,.28,.24)*band(r.y-.045,.016,.019);
+        c+=vec3(.85,.66,.51)*band(side+.9,.034,.04)*band(r.y-.35,.13,.045);
+        return c;
+      }
       void main(){
         vec3 n=normalize(N),v=normalize(cameraPosition-P),r=reflect(-v,n);
-        float top=max(n.y,0.);
-        float key=max(dot(n,normalize(vec3(-.46,.75,.65))),0.);
-        float fill=max(dot(n,normalize(vec3(.77,.32,-.5))),0.);
-        float fres=pow(1.-abs(dot(n,v)),3.);
-        float light=.43+.40*key+.35*top+.22*fill;
-        vec3 blue=vec3(.037,.20,1.)*light;
-        blue+=vec3(.0,.06,.14)*max(0.,-n.y);
-        blue+=vec3(.20,.31,.39)*smoothstep(.72,1.,r.y);
-        blue+=vec3(.12,.18,.40)*pow(max(0.,dot(r,normalize(vec3(-.88,.25,-.43)))),11.);
-        blue+=vec3(.7,.80,1.)*pow(max(0.,dot(r,normalize(vec3(-.60,.78,.6)))),40.);
-        blue+=vec3(.32,.48,.65)*pow(max(0.,dot(r,normalize(vec3(.54,.5,.54)))),37.);
-        blue+=vec3(.23,.35,.51)*fres;
-        float contact=smoothstep(.638,.74,P.y);
-        blue*=pow(vec3(occ),vec3(.75,.83,.64))*(.54+.46*contact);
-        gl_FragColor=vec4(blue,1.);
+        vec3 metal=studio(r);
+        float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+        metal*=vec3(.94,.97,1.)*(.93+.07*rim);
+        metal+=vec3(.19,.22,.26)*rim;
+        metal*=occ*(.32+.68*smoothstep(.638,.77,P.y));
+        gl_FragColor=vec4(metal,1.);
       }`
   })
-  const obj = new T.Mesh(g, mat)
-  obj.position.y = 0.64
-  // Use actual low points of the sculpture to position plinth shadows.
-  const pts = []
-  const attr = g.attributes.position
-  for (let i = 0; i < attr.count; i += W) {
-    for (let j = 0; j < W; j += 4) {
-      if (attr.getY(i + j) < 0.25) pts.push(new T.Vector2(attr.getX(i + j), attr.getZ(i + j)))
+}
+
+export function sculpture() {
+  const steps = 960,
+    sides = 48
+  const samples = Array.from({ length: 120 }, (_, i) => bloomPoint((i * tau) / 120))
+  const positions = [],
+    indices = [],
+    shade = []
+  const axis = new T.Vector3(0, 0, 1)
+  const d = new T.Vector3()
+  for (let i = 0; i < steps; i++) {
+    const a = (i * tau) / steps
+    const center = bloomPoint(a)
+    const tangent = bloomPoint(a + 0.0001)
+      .sub(bloomPoint(a - 0.0001))
+      .normalize()
+    const x = new T.Vector3().crossVectors(axis, tangent).normalize()
+    x.applyAxisAngle(tangent, 0.32 * cos(6 * a))
+    const y = new T.Vector3().crossVectors(tangent, x)
+    for (let j = 0; j < sides; j++) {
+      const angle = (j / sides) * tau
+      const scale = 1 - 0.044 * cos(4 * angle)
+      const n = new T.Vector3().addScaledVector(x, cos(angle)).addScaledVector(y, sin(angle))
+      const p = center
+        .clone()
+        .addScaledVector(x, scale * cos(angle) * 0.118)
+        .addScaledVector(y, scale * sin(angle) * 0.105)
+      positions.push(p.x, p.y, p.z)
+      // Bake self-shadowing once so the metal stays legible where strands cross.
+      let occlusion = 0
+      for (const q of samples) {
+        d.copy(q).sub(p)
+        const dist = d.length()
+        occlusion += Math.max(0, n.dot(d) / dist) * Math.max(1 - dist / 0.65, 0) ** 2
+      }
+      shade.push(1 / (1 + occlusion * 0.77))
+      const l = i * sides + j,
+        r = i * sides + ((j + 1) % sides)
+      const next = ((i + 1) % steps) * sides
+      indices.push(l, r, next + j, r, next + ((j + 1) % sides), next + j)
     }
   }
-  const contact = pts.reduce((a, p) => a.add(p), new T.Vector2()).multiplyScalar(1 / max(1, pts.length))
-  return { obj, contact }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  g.setAttribute('shade', new T.Float32BufferAttribute(shade, 1))
+  g.setIndex(indices)
+  g.computeBoundingBox()
+  const box = g.boundingBox
+  const s = 2.5 / (box.max.y - box.min.y)
+  g.translate(0, -box.min.y, 0)
+  g.scale(s, s, s)
+  g.computeVertexNormals()
+  const obj = new T.Mesh(g, chrome())
+  obj.position.y = 0.64
+  const contact = new T.Vector2()
+  const pos = g.attributes.position
+  let count = 0
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) < 0.085) {
+      contact.x += pos.getX(i)
+      contact.y += pos.getZ(i)
+      count++
+    }
+  }
+  return { obj, contact: contact.divideScalar(count) }
 }

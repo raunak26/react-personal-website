@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Walk, overview, closestStop, wheelDistance, roomExit, threshold, lap } from './src/walk.js'
-import { Mesh, PerspectiveCamera, PlaneGeometry, SphereGeometry, Vector3 } from 'three'
-import { SculptureTurn } from './src/sculpture.js'
+import { Mesh, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three'
+import { SculptureTurn, bloomPoint } from './src/sculpture.js'
 import { Look, Gesture, holdDelay, onBackdrop } from './src/look.js'
-import { angles, widths, detailPose, makePicker, NEXT_DOOR } from './src/room.js'
+import { angles, widths, detailPose, makePicker, sculptureTarget, NEXT_DOOR } from './src/room.js'
 
 test('seamless loop in either direction, with space for the plinth', () => {
   for (const aspect of [0.46, 0.94, 1.4, 1.78]) {
@@ -305,6 +305,18 @@ test('both rooms have five stories, with each physical piece linked to a story',
   }
 })
 
+test('the chrome ribbon closes and its six petals line up head-on', () => {
+  const tau = 2 * Math.PI
+  assert.ok(bloomPoint(0).distanceTo(bloomPoint(tau)) < 1e-9)
+  for (let i = 0; i < 60; i++) {
+    const t = tau * i / 60
+    const p = bloomPoint(t)
+    const q = bloomPoint(t + tau / 6)
+    assert.ok(Math.abs(q.x - (0.5 * p.x - Math.sqrt(0.75) * p.y)) < 1e-9)
+    assert.ok(Math.abs(q.y - (0.5 * p.y + Math.sqrt(0.75) * p.x)) < 1e-9)
+  }
+})
+
 test('all rotating exhibits have finite geometry and stay above their plinths', () => {
   for (const { slug } of rooms) {
     const { obj } = centerpiece(slug)
@@ -510,8 +522,7 @@ test('phone entrance taps find the sculpture and both flanking prints in viewpor
   cam.lookAt(0, 1.475, z - 6.65)
   cam.setViewOffset(width, height, 0, height * 0.055, width, height)
   cam.updateMatrixWorld()
-  const hit = new Mesh(new SphereGeometry(1.47))
-  hit.position.y = 1.8
+  const hit = sculptureTarget(false)
   hit.updateMatrixWorld()
   const pieces = new Map([[hit, 0]])
   for (const id of [1, 4]) {
@@ -530,6 +541,26 @@ test('phone entrance taps find the sculpture and both flanking prints in viewpor
     assert.equal(pick(left + x, top + y, true), id)
   }
   assert.equal(pick(left + 195, top + 120, true), -1)
+})
+
+test('the robot target reaches the antenna and both grippers throughout a full turn', () => {
+  const hit = sculptureTarget(true)
+  hit.updateMatrixWorld()
+  const camera = new PerspectiveCamera(48, 1, 0.045, 55)
+  camera.position.set(0, 1.51, 6.65)
+  camera.updateMatrixWorld()
+  const pick = makePicker(
+    { getBoundingClientRect: () => ({ width: 500, height: 500, left: 0, top: 0 }) },
+    camera,
+    new Map([[hit, 0]])
+  )
+  for (let i = 0; i < 24; i++) {
+    const angle = (i * Math.PI) / 12
+    for (const [r, y] of [[0, 3.63], [-1.45, 2.53], [1.13, 0.864]]) {
+      const p = new Vector3(r * Math.cos(angle), y, r * Math.sin(angle)).project(camera)
+      assert.equal(pick(250 * (1 + p.x), 250 * (1 - p.y)), 0)
+    }
+  }
 })
 
 test('only a missed touch gets edge tolerance, without extending doorways', () => {
