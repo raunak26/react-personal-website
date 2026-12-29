@@ -440,7 +440,11 @@ addEventListener(
   { passive: false }
 )
 function scrollByDistance(amount) {
-  if (drag) drag.item = -1
+  if (drag && drag.item >= 0) {
+    drag.cancelHold()
+    drag.item = -1
+    hideTip()
+  }
   if (discrete()) {
     const now = performance.now()
     if (now - lastWheel > 170 || amount * reducedDelta < 0) reducedDelta = 0
@@ -463,21 +467,25 @@ function scrollByDistance(amount) {
     }
   } else moveBy(amount)
 }
-canvas.addEventListener('pointerdown', e => {
-  if (!room || e.button !== 0 || details.open || info.open || !catalog.hidden) return
+function startGesture(e) {
+  if (e.button !== 0 || details.open || info.open || directory.open || !catalog.hidden) return
   if (drag) {
     if (!drag.touch || e.pointerType !== 'touch' || drag.points.size !== 1) return
     drag.add(e)
   } else {
     if (!e.isPrimary) return
-    drag = new Gesture(e, room.pick(e.clientX, e.clientY, e.pointerType === 'touch'))
+    const item = room ? room.pick(e.clientX, e.clientY, e.pointerType === 'touch') : current()
+    drag = new Gesture(e, item)
+    if (owner(item) != null) drag.startHold(showLabel)
   }
-  canvas.setPointerCapture(e.pointerId)
+  e.currentTarget.setPointerCapture(e.pointerId)
   resetPointer()
-})
+}
 function trackDrag(e) {
   const change = drag?.move(e)
-  if (!change || !room) return
+  if (!change) return
+  if (over !== null) hideTip()
+  if (!room) return
   const { mode, dx, dy } = change
   canvas.style.cursor = 'grabbing'
   if (mode === 'look') {
@@ -490,7 +498,20 @@ function trackDrag(e) {
   }
   schedule()
 }
-function placeAbove(anchor) {
+function placeAbove(anchor, finger) {
+  if (finger) {
+    // Edge prints can be narrower than the label. Keep the pointer aligned
+    // with the print and leave enough space above the fingertip to read it.
+    const x = anchor?.x ?? finger.x
+    const left = clamp(x - tip.offsetWidth / 2, 10, innerWidth - tip.offsetWidth - 10)
+    const bottom = Math.min((anchor?.y ?? Infinity) - 16, finger.y - 48)
+    const top = bottom - tip.offsetHeight
+    tip.style.left = Math.round(left) + 'px'
+    tip.style.top = Math.round(top >= 10 ? top : finger.y + 48) + 'px'
+    tip.style.setProperty('--point', clamp(x - left, 18, tip.offsetWidth - 18) + 'px')
+    return top >= 10
+  }
+  tip.style.removeProperty('--point')
   if (!anchor) return false
   const left = anchor.x - tip.offsetWidth / 2
   const top = anchor.y - tip.offsetHeight - 16
@@ -499,19 +520,26 @@ function placeAbove(anchor) {
   tip.style.top = Math.round(top) + 'px'
   return true
 }
+function showLabel(i, finger = null) {
+  over = i
+  const work = works[owner(i)]
+  tip.firstElementChild.textContent = work ? work.title : 'Enter ' + rooms[1 - active].name + ' →'
+  tip.classList.toggle('artwork', !!work)
+  tip.classList.toggle('anchored', !!work && placeAbove(room?.artworkAnchor(i), finger))
+  tip.classList.add('show')
+}
 function updateHover() {
   if (!room || walk.moving || stride || look.returning || offset > 0 || panelAnim) return
   const { x, y } = mouse
   const i = room.pick(x, y)
   if (over !== i) {
-    over = i
-    canvas.style.cursor = i >= 0 ? 'pointer' : ''
-    tip.classList.toggle('show', i >= 0)
-    if (i < 0) return
-    const work = works[owner(i)]
-    tip.firstElementChild.textContent = work ? work.title : 'Enter ' + rooms[1 - active].name + ' →'
-    tip.classList.toggle('artwork', !!work)
-    tip.classList.toggle('anchored', !!work && placeAbove(room.artworkAnchor(i)))
+    if (i < 0) {
+      hideTip()
+      over = i
+      return
+    }
+    canvas.style.cursor = 'pointer'
+    showLabel(i)
   }
   // Doors and partially cropped artwork keep a label beside the mouse.
   if (i < 0 || tip.classList.contains('anchored')) return
@@ -519,13 +547,13 @@ function updateHover() {
   tip.style.left = Math.max(10, left) + 'px'
   tip.style.top = (y + tip.offsetHeight + 28 <= innerHeight ? y + 18 : y - tip.offsetHeight - 18) + 'px'
 }
-canvas.addEventListener('pointermove', e => {
+function moveGesture(e) {
   if (drag) return trackDrag(e)
   if (e.pointerType !== 'mouse' || details.open || info.open || directory.open || !catalog.hidden) return
   mouse = { x: e.clientX, y: e.clientY }
   updateHover()
-})
-canvas.addEventListener('pointerup', e => {
+}
+function endGesture(e) {
   if (!drag?.points.has(e.pointerId)) return
   trackDrag(e)
   const item = drag.release(e.pointerId)
@@ -534,35 +562,47 @@ canvas.addEventListener('pointerup', e => {
   resetPointer()
   if (item >= 0) inspect(item)
   else schedule()
-})
-// Canvas actions already run on pointerup. A follow-up touch click could
-// otherwise land on a control in the newly opened details sheet.
-canvas.addEventListener(
-  'touchend',
-  e => {
-    if (e.cancelable) e.preventDefault()
-  },
-  { passive: false }
-)
-canvas.addEventListener('pointerleave', () => {
-  if (!drag) resetPointer()
-})
+}
 function cancelDrag(event) {
   if (!drag || (event?.pointerId != null && !drag.points.has(event.pointerId))) return
+  drag.cancelHold()
   drag = null
   resetPointer()
   schedule()
 }
-canvas.addEventListener('pointercancel', cancelDrag)
-canvas.addEventListener('lostpointercapture', cancelDrag)
+function bindArtwork(surface) {
+  surface.addEventListener('pointerdown', startGesture)
+  surface.addEventListener('pointermove', moveGesture)
+  surface.addEventListener('pointerup', endGesture)
+  surface.addEventListener('pointercancel', cancelDrag)
+  surface.addEventListener('lostpointercapture', cancelDrag)
+  surface.addEventListener('pointerleave', () => {
+    if (!drag) resetPointer()
+  })
+  surface.addEventListener('contextmenu', e => {
+    if (drag?.touch || e.pointerType === 'touch') e.preventDefault()
+  })
+  // Touch actions run on pointerup. Don't let the follow-up click hit the
+  // controls in a newly opened details sheet.
+  surface.addEventListener(
+    'touchend',
+    e => {
+      if (e.cancelable) e.preventDefault()
+    },
+    { passive: false }
+  )
+}
+bindArtwork(canvas)
 addEventListener('blur', () => {
   cancelDrag()
   resetPointer()
 })
 reduced.addEventListener('change', schedule)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) collections.forEach(data => data.motor.tick(performance.now(), false))
-  else schedule()
+  if (document.hidden) {
+    cancelDrag()
+    collections.forEach(data => data.motor.tick(performance.now(), false))
+  } else schedule()
 })
 addEventListener('resize', () => {
   if (!drag) hideTip()
@@ -581,11 +621,12 @@ function flat() {
   canvas.hidden = true
   $('#fallback').hidden = false
   $('#fallback').innerHTML = '<img alt="Artwork study">'
-  $('#fallback img').onclick = () => inspect()
+  bindArtwork($('#fallback img'))
   label()
 }
 canvas.addEventListener('webglcontextlost', flat)
 function installRoom(index, stop = 0) {
+  if (drag?.touch && drag.item >= 0) cancelDrag()
   active = index
   room = views?.[index] ?? null
   const data = collections[active]

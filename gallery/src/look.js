@@ -49,8 +49,8 @@ export class Look {
   }
 }
 
-// Keep clicks separate from drags, even if the pointer returns to
-// its starting point or a second finger lifts before the first.
+// A hold consumes the tap, but can still turn into a drag or a two-finger walk.
+export const holdDelay = 420
 export class Gesture {
   constructor(event, item) {
     this.points = new Map()
@@ -62,9 +62,22 @@ export class Gesture {
     this.add(event)
   }
 
+  startHold(show) {
+    if (!this.touch || this.item < 0 || this.points.size !== 1 || this.mode) return
+    this.holdTimer = setTimeout(() => {
+      this.mode = 'hold'
+      show(this.item, this.origin)
+    }, holdDelay)
+  }
+
+  cancelHold() {
+    clearTimeout(this.holdTimer)
+  }
+
   add(event) {
     this.points.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (this.points.size === 2) {
+      this.cancelHold()
       this.item = -1
       this.mode = null
     }
@@ -84,10 +97,11 @@ export class Gesture {
     const now = this.midpoint()
     const dx = now.x - this.origin.x,
       dy = now.y - this.origin.y
-    if (!this.mode) {
+    if (!this.mode || this.mode === 'hold') {
       // A fingertip can roll slightly on a small print before lifting.
       const threshold = !this.touch ? 4 : this.item >= 0 ? 12 : 7
       if (Math.hypot(dx, dy) < threshold) return
+      this.cancelHold()
       if (this.points.size === 2) {
         this.horizontal = Math.abs(dx) > Math.abs(dy)
         this.mode = this.sculpture && this.horizontal ? 'rotate' : 'walk'
@@ -99,6 +113,7 @@ export class Gesture {
 
   release(id) {
     if (!this.points.delete(id)) return -1
+    this.cancelHold()
     const item = this.mode ? -1 : this.item
     this.mode = 'done'
     return item

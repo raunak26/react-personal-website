@@ -11,7 +11,7 @@ Select the room name in the header to open the room guide. Scroll or swipe with 
 
 Drag anywhere to look around. Your viewing angle stays relative to the route as it curves. Select Recenter or press Esc to face forward again. Shift-drag the central sculpture or slide two fingers sideways on it to turn it by hand. Automatic rotation resumes on release, unless reduced motion is enabled.
 
-Click or tap a work to see its details. Close the panel to return to the same position and viewing angle. List view shows the current collection.
+Hover over an artwork or press and hold it to see the organization’s name. Lift your finger to hide the name. Click or tap a work to see its details. Close the panel to return to the same position and viewing angle. List view shows the current collection.
 
 ## Content
 

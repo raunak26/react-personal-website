@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Walk, overview, closestStop, wheelDistance, roomExit, threshold, lap } from './src/walk.js'
 import { Mesh, PerspectiveCamera, PlaneGeometry, SphereGeometry, Vector3 } from 'three'
 import { SculptureTurn } from './src/sculpture.js'
-import { Look, Gesture, onBackdrop } from './src/look.js'
+import { Look, Gesture, holdDelay, onBackdrop } from './src/look.js'
 import { angles, widths, detailPose, makePicker, NEXT_DOOR } from './src/room.js'
 
 test('seamless loop in either direction, with space for the plinth', () => {
@@ -150,6 +150,67 @@ test('free look wraps horizontally, limits tilt and lets a new drag interrupt re
   assert.equal(view.returning, null)
   view.center(true)
   assert.equal(view.active, false)
+})
+
+test('one quick tap opens a piece immediately, while holding it previews the name only', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  for (const item of angles.keys()) {
+    const previews = []
+    const show = (i, point) => previews.push([i, point])
+    const down = pointer(36, 350, 1, 'touch')
+    const tap = new Gesture(down, item)
+    tap.startHold(show)
+    t.mock.timers.tick(holdDelay - 1)
+    assert.equal(tap.release(1), item)
+    t.mock.timers.tick(holdDelay)
+    assert.deepEqual(previews, [])
+
+    const press = new Gesture(down, item)
+    press.startHold(show)
+    press.move(pointer(40, 355, 1, 'touch'))
+    t.mock.timers.tick(holdDelay)
+    assert.deepEqual(previews, [[item, { x: 36, y: 350 }]])
+    t.mock.timers.tick(1000)
+    assert.equal(previews.length, 1)
+    assert.equal(press.release(1), -1)
+  }
+})
+
+test('a drag, second finger, cancelled touch or mouse cannot trigger a touch preview', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const finger = (id, x) => pointer(x, 200, id, 'touch')
+  const unexpected = () => assert.fail('unexpected hold')
+  const pan = new Gesture(finger(1, 50), 1)
+  pan.startHold(unexpected)
+  assert.equal(pan.move(finger(1, 80)).mode, 'look')
+  const walk = new Gesture(finger(1, 50), 4)
+  walk.startHold(unexpected)
+  walk.add(finger(2, 120))
+  const cancelled = new Gesture(finger(1, 50), 2)
+  cancelled.startHold(unexpected)
+  cancelled.cancelHold()
+  const mouse = new Gesture(pointer(50, 200), 0)
+  mouse.startHold(unexpected)
+  t.mock.timers.tick(holdDelay + 100)
+  assert.equal(mouse.release(1), 0)
+  assert.equal(pan.release(1), -1)
+  assert.equal(walk.move(finger(1, 70)).mode, 'walk')
+  assert.equal(walk.release(1), -1)
+  assert.equal(walk.release(2), -1)
+})
+
+test('a held sculpture can still be dragged or rotated without opening details', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const press = new Gesture(pointer(100, 125, 1, 'touch'), 0)
+  press.startHold(() => {})
+  t.mock.timers.tick(holdDelay)
+  assert.equal(press.mode, 'hold')
+  assert.equal(press.move(pointer(108, 126, 1, 'touch')), undefined)
+  assert.equal(press.move(pointer(140, 125, 1, 'touch')).mode, 'look')
+  press.add(pointer(195, 125, 2, 'touch'))
+  assert.equal(press.move(pointer(160, 125, 1, 'touch')).mode, 'rotate')
+  assert.equal(press.release(1), -1)
+  assert.equal(press.release(2), -1)
 })
 
 test('one finger looks, two walk, lifting a finger never triggers an artwork click', () => {
