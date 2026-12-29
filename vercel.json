@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix gallery",
+  "buildCommand": "npm test && npm run build",
+  "outputDirectory": "gallery/dist",
+  "redirects": [
+    { "source": "/work", "destination": "/", "permanent": false }
+  ]
+}

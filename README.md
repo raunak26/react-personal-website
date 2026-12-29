@@ -1,3 +1,18 @@
+# Raunak Anand’s portfolio
+
+[www.raunakanand.com](https://www.raunakanand.com/) runs the [3D gallery](gallery/README.md). Use Node.js 20 or later and run these commands from the repository root.
+
+```sh
+npm ci --prefix gallery
+npm test
+npm start
+```
+
+Open [the gallery](http://127.0.0.1:4192/). Run `npm run build` to rebuild after edits. Vercel deploys `gallery/dist` from `main` using [vercel.json](vercel.json). The previous React portfolio is preserved in `src/` and can be run with `npm run start:legacy`.
+
+<details>
+<summary>Previous React portfolio documentation</summary>
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
@@ -68,3 +83,5 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `yarn build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+</details>
