@@ -424,8 +424,26 @@ function makeRoom(canvas, { images, slug, works }, gl, reflection, res) {
     return pass(cam, focus, false) || reflected
   }
   const pick = makePicker(canvas, cam, hits)
-  // Keep the caption on the featured print as other works enter the frame.
   const anchor = new T.Vector3()
+  const sculptureTop = community ? 3.74 : 3.32
+  // Clear the higher corner of an angled frame. Keep the anchor still
+  // on rotating sculptures by using a fixed point above the plinth.
+  function artworkAnchor(i) {
+    if (i === 0) {
+      anchor.set(0, sculptureTop, 0).project(cam)
+    } else {
+      const projectCorner = x =>
+        anchor.set(x, heights[i] / 2, 0).applyMatrix4(targets[i].matrixWorld).project(cam)
+      const { x, y, z } = projectCorner(-widths[i] / 2)
+      projectCorner(widths[i] / 2)
+      if (z < 0 || z > 1) return null
+      anchor.x = (anchor.x + x) / 2
+      anchor.y = max(anchor.y, y)
+    }
+    if (anchor.z < 0 || anchor.z > 1 || Math.abs(anchor.y) > 1) return null
+    return { x: ((anchor.x + 1) * w) / 2, y: ((1 - anchor.y) * h) / 2 }
+  }
+  // Keep the caption on the featured print as other works enter the frame.
   function nearest() {
     let first = null,
       best = Infinity
@@ -443,7 +461,7 @@ function makeRoom(canvas, { images, slug, works }, gl, reflection, res) {
   }
   function sculptureCrop() {
     const imageY = y => (1 - new T.Vector3(0, y, 0).project(cam).y) * res.y * 0.5
-    const top = imageY(community ? 3.74 : 3.32)
+    const top = imageY(sculptureTop)
     const size = imageY(0.46) - top
     return { left: (res.x - size) / 2, top, size }
   }
@@ -456,6 +474,7 @@ function makeRoom(canvas, { images, slug, works }, gl, reflection, res) {
     resize,
     draw,
     pick,
+    artworkAnchor,
     nearest,
     sculptureCrop,
     get lens() {

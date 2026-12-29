@@ -58,7 +58,8 @@ let rotation = 0,
   stride = 0,
   prevFrame = 0
 let drag = null,
-  over = -1,
+  mouse = null,
+  over = null,
   reducedDelta = 0,
   lastWheel = 0
 const discrete = () => !room || reduced.matches
@@ -78,7 +79,13 @@ function label() {
   $('#serial').textContent = serial(i)
   $$('.markers button').forEach((button, n) => button.setAttribute('aria-current', String(n === i)))
   $('#caption').setAttribute('aria-label', work.title + ' — ' + work.role + '. View details.')
-  if (!room) $('#fallback img')?.setAttribute('src', images[i].toDataURL('image/jpeg', 0.9))
+  if (!room) {
+    const image = $('#fallback img')
+    if (image) {
+      image.src = images[i].toDataURL('image/jpeg', 0.9)
+      image.title = work.title
+    }
+  }
 }
 function doorCaption(show) {
   if (atDoor === show) return
@@ -205,6 +212,8 @@ function frame(time) {
       doorCaption(walk.position > 4.32 || (!!cut && walk.position > cut.at))
       const item = room.nearest()
       if (!atDoor && item != null) select(owner(item))
+      // Recheck a stationary mouse once the camera finishes moving.
+      if (mouse && over === null) updateHover()
     }
   }
   if (
@@ -219,14 +228,18 @@ function frame(time) {
     schedule()
   else prevFrame = 0
 }
-function resetPointer() {
+function hideTip() {
   tip.classList.remove('show')
-  over = -1
+  over = null
   canvas.style.cursor = ''
+}
+function resetPointer() {
+  mouse = null
+  hideTip()
 }
 function moveBy(delta) {
   if (!delta) return
-  if (!drag) resetPointer()
+  if (!drag) hideTip()
   afterWalk = null
   walk.move(delta)
   schedule()
@@ -444,7 +457,7 @@ function scrollByDistance(amount) {
           return
         }
         walk.go(next, true)
-        resetPointer()
+        hideTip()
         schedule()
       } else step(Math.sign(amount))
     }
@@ -477,30 +490,40 @@ function trackDrag(e) {
   }
   schedule()
 }
-canvas.addEventListener('pointermove', e => {
-  if (drag) {
-    trackDrag(e)
-    return
-  }
-  if (!room || walk.moving || look.returning || offset > 0) return
-  if (e.pointerType !== 'mouse' || details.open || info.open || !catalog.hidden) return
-  const i = room.pick(e.clientX, e.clientY)
-  canvas.style.cursor = i >= 0 ? 'pointer' : ''
+function placeAbove(anchor) {
+  if (!anchor) return false
+  const left = anchor.x - tip.offsetWidth / 2
+  const top = anchor.y - tip.offsetHeight - 16
+  if (left < 10 || left + tip.offsetWidth > innerWidth - 10 || top < 80) return false
+  tip.style.left = Math.round(left) + 'px'
+  tip.style.top = Math.round(top) + 'px'
+  return true
+}
+function updateHover() {
+  if (!room || walk.moving || stride || look.returning || offset > 0 || panelAnim) return
+  const { x, y } = mouse
+  const i = room.pick(x, y)
   if (over !== i) {
     over = i
+    canvas.style.cursor = i >= 0 ? 'pointer' : ''
     tip.classList.toggle('show', i >= 0)
-    if (i >= 0)
-      tip.textContent =
-        i === NEXT_DOOR || i === PREV_DOOR
-          ? 'Enter ' + rooms[1 - active].name + ' →'
-          : i === 0
-          ? 'Shift + drag to rotate'
-          : works[owner(i)].label + '  ↗'
+    if (i < 0) return
+    const work = works[owner(i)]
+    tip.firstElementChild.textContent = work ? work.title : 'Enter ' + rooms[1 - active].name + ' →'
+    tip.classList.toggle('artwork', !!work)
+    tip.classList.toggle('anchored', !!work && placeAbove(room.artworkAnchor(i)))
   }
-  if (i >= 0) {
-    tip.style.left = Math.min(innerWidth - tip.offsetWidth - 10, e.clientX + 16) + 'px'
-    tip.style.top = Math.min(innerHeight - tip.offsetHeight - 10, e.clientY + 18) + 'px'
-  }
+  // Doors and partially cropped artwork keep a label beside the mouse.
+  if (i < 0 || tip.classList.contains('anchored')) return
+  const left = x + tip.offsetWidth + 26 <= innerWidth ? x + 16 : x - tip.offsetWidth - 16
+  tip.style.left = Math.max(10, left) + 'px'
+  tip.style.top = (y + tip.offsetHeight + 28 <= innerHeight ? y + 18 : y - tip.offsetHeight - 18) + 'px'
+}
+canvas.addEventListener('pointermove', e => {
+  if (drag) return trackDrag(e)
+  if (e.pointerType !== 'mouse' || details.open || info.open || directory.open || !catalog.hidden) return
+  mouse = { x: e.clientX, y: e.clientY }
+  updateHover()
 })
 canvas.addEventListener('pointerup', e => {
   if (!drag?.points.has(e.pointerId)) return
@@ -532,13 +555,17 @@ function cancelDrag(event) {
 }
 canvas.addEventListener('pointercancel', cancelDrag)
 canvas.addEventListener('lostpointercapture', cancelDrag)
-addEventListener('blur', cancelDrag)
+addEventListener('blur', () => {
+  cancelDrag()
+  resetPointer()
+})
 reduced.addEventListener('change', schedule)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) collections.forEach(data => data.motor.tick(performance.now(), false))
   else schedule()
 })
 addEventListener('resize', () => {
+  if (!drag) hideTip()
   views?.forEach(view => view.resize())
   schedule()
 })
